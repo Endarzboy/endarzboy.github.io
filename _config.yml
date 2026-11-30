@@ -15,7 +15,7 @@ timezone: Asia/Dubai
 author:
   name: Maregu Assefa
   pronouns: ""                     # e.g. "he/him" (leave empty to hide)
-  avatar: /assets/img/profile.jpg  # square photo, at least 400 px
+  avatar: /assets/img/profile-waterfront.jpg  # any shape; shown uncropped (previous: /assets/img/profile.jpg)
   title: Postdoctoral Fellow
   affiliation: Khalifa University
   affiliation_url: https://www.ku.ac.ae/

@@ -1,7 +1,7 @@
 {%- assign a = site.author -%}
 <aside class="sidebar" aria-label="Profile">
   <div class="profile">
-    <img class="avatar" src="{{ a.avatar | relative_url }}" alt="Photo of {{ a.name }}" width="168" height="168">
+    <img class="avatar" src="{{ a.avatar | relative_url }}" alt="Photo of {{ a.name }}">
     <div class="profile-text">
       <h1 class="profile-name">{{ a.name }}{% if a.pronouns and a.pronouns != "" %} <span class="pronouns">({{ a.pronouns }})</span>{% endif %}</h1>
       <p class="profile-title">{{ a.title }}</p>
