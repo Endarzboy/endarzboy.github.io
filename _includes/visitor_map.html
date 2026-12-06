@@ -19,7 +19,6 @@
     <div class="map-tip" role="status" hidden></div>
   </div>
 
-  <p class="stat-note">Counting since {{ site.analytics.counting_since | date: "%b %-d, %Y" }}{% if v.updated and v.updated != "" %} · updated {{ v.updated | date: "%b %-d, %Y" }}{% endif %} · privacy-friendly analytics, no cookies.</p>
   <script type="application/json" id="visitor-data">{{ v.countries | jsonify }}</script>
 </section>
 {%- endif %}
