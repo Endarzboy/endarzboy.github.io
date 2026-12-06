@@ -397,3 +397,26 @@ strong { font-weight: 600; }
 .cv-badge.soft { background: var(--surface-2); color: var(--muted); }
 [data-theme="dark"] .cv-badge { color: var(--accent); }
 @media (max-width: 760px) { .stats { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- visitor map ---------- */
+:root { --map-base: #e7e3dc; }
+[data-theme="dark"] { --map-base: #272c35; }
+.visitors { margin-top: 56px; }
+.vis-stats { margin-bottom: 18px; }
+.map-wrap { position: relative; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); padding: 10px; box-shadow: var(--shadow); min-height: 120px; }
+.world-map { display: block; width: 100%; height: auto; }
+.world-map path { fill: var(--map-base); stroke: var(--surface); stroke-width: .6; transition: fill .3s ease; }
+.world-map path.has { cursor: pointer; }
+.world-map path:hover, .world-map path.active { stroke: var(--text); stroke-width: 1; }
+.map-tip { position: absolute; pointer-events: none; z-index: 2; padding: 5px 10px; border-radius: 8px; font-size: .82rem; white-space: nowrap;
+  background: var(--text); color: var(--bg); box-shadow: var(--shadow); transform: translate(-50%, calc(-100% - 10px)); }
+.map-tip b { font-weight: 600; }
+.map-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 28px; margin-top: 14px; }
+.top-countries { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; flex: 1 1 320px; max-width: 460px; counter-reset: tc; }
+.top-countries li { display: grid; grid-template-columns: 22px minmax(90px, 160px) 1fr auto; align-items: center; gap: 8px; font-size: .86rem; color: var(--text-2); counter-increment: tc; }
+.top-countries li::before { content: counter(tc); color: var(--muted); font-size: .78rem; text-align: right; }
+.tc-bar { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.tc-bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.tc-count { font-variant-numeric: tabular-nums; color: var(--muted); }
+.map-legend { display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; color: var(--muted); }
+.map-scale { width: 120px; height: 8px; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 18%, var(--map-base)), var(--accent)); }

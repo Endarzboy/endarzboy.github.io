@@ -45,3 +45,8 @@
   "sameAs": [{% assign first = true %}{% for l in site.links %}{% if l[1] != "" %}{% unless first %}, {% endunless %}{{ l[1] | jsonify }}{% assign first = false %}{% endif %}{% endfor %}]
 }
 </script>
+
+{%- if site.analytics.goatcounter and site.analytics.goatcounter != "" %}
+<!-- Privacy-friendly visitor counting (GoatCounter): no cookies, no personal data -->
+<script data-goatcounter="https://{{ site.analytics.goatcounter }}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+{%- endif %}

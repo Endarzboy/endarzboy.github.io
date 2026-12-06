@@ -5,5 +5,10 @@
     <span>Last updated {{ site.time | date: "%B %-d, %Y" }}</span>
     <span class="sep">·</span>
     <a href="{{ '/feed.xml' | relative_url }}">RSS</a>
+    {%- assign vis = site.data.visitors -%}
+    {%- if vis and vis.total > 0 %}
+    <span class="sep">·</span>
+    <a href="{{ '/' | relative_url }}#visitors">{{ vis.total }} visitors from {{ vis.countries.size }} {% if vis.countries.size == 1 %}country{% else %}countries{% endif %}</a>
+    {%- endif %}
   </div>
 </footer>

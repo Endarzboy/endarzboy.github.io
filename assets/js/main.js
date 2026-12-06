@@ -130,6 +130,60 @@
     if (none && !hasUp) none.removeAttribute('hidden');
   }
 
+
+  /* ---------- visitor world map (home page) ---------- */
+  var mapWrap = $('[data-world-map]');
+  if (mapWrap && window.fetch) {
+    var fmt = function (n) { try { return Number(n).toLocaleString(); } catch (e) { return String(n); } };
+    $$('[data-num]').forEach(function (el) { el.textContent = fmt(el.textContent); });
+    var data = [];
+    try { data = JSON.parse(($('#visitor-data') || {}).textContent || '[]'); } catch (e) {}
+    var byCode = {}, max = 0;
+    data.forEach(function (c) { byCode[c.code] = c; if (c.count > max) max = c.count; });
+    var tip = $('.map-tip', mapWrap);
+    var load = function () {
+      fetch(mapWrap.dataset.src).then(function (r) { return r.text(); }).then(function (svg) {
+        mapWrap.insertAdjacentHTML('afterbegin', svg);
+        $$('path[data-cc]', mapWrap).forEach(function (p) {
+          var c = byCode[p.getAttribute('data-cc')];
+          if (!c || !c.count) return;
+          var t = max > 1 ? Math.log(1 + c.count) / Math.log(1 + max) : 1;
+          p.style.fill = 'color-mix(in srgb, var(--accent) ' + Math.round(22 + 78 * t) + '%, var(--map-base))';
+          p.classList.add('has');
+        });
+        var show = function (p, ev) {
+          var cc = p.getAttribute('data-cc'), c = byCode[cc];
+          var name = (c && c.name && c.name.length > 2) ? c.name : p.getAttribute('data-name');
+          var n = c ? c.count : 0;
+          tip.innerHTML = '<b></b> · ' + fmt(n) + (n === 1 ? ' visitor' : ' visitors');
+          tip.firstChild.textContent = name;
+          var box = mapWrap.getBoundingClientRect();
+          tip.style.left = (ev.clientX - box.left) + 'px';
+          tip.style.top = (ev.clientY - box.top) + 'px';
+          tip.removeAttribute('hidden');
+        };
+        var svgEl = $('svg', mapWrap);
+        svgEl.addEventListener('mousemove', function (ev) {
+          var p = ev.target.closest && ev.target.closest('path[data-cc]');
+          if (p) show(p, ev); else tip.setAttribute('hidden', '');
+        });
+        svgEl.addEventListener('mouseleave', function () { tip.setAttribute('hidden', ''); });
+        svgEl.addEventListener('click', function (ev) {
+          var p = ev.target.closest && ev.target.closest('path[data-cc]');
+          $$('path.active', mapWrap).forEach(function (x) { x.classList.remove('active'); });
+          if (p) { p.classList.add('active'); show(p, ev); }
+        });
+      }).catch(function () {});
+    };
+    // Load the map only when the section comes into view (keeps the home page fast)
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); load(); }
+      }, { rootMargin: '300px' });
+      io.observe(mapWrap);
+    } else { load(); }
+  }
+
   /* ---------- GitHub: star counts + repository list (Projects page) ---------- */
   var gh = $('[data-gh-section]');
   if (gh && window.fetch) {

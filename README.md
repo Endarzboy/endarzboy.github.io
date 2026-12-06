@@ -111,6 +111,16 @@ move to **Past events** automatically. The check runs in the visitor's browser, 
 | CV publication list (all papers) | edit `my_CV_latex/cv_publications.bib`, then `python3 tools/bib2cv.py my_CV_latex/cv_publications.bib` |
 | Colours and fonts | Top of `assets/css/main.css` (`--accent`, `--bg`, …; the dark theme is below them) |
 
+
+### Visitor statistics and map
+
+The home page shows a world map of visitors, a visitor total and CV-page visitors. A short line in every footer repeats the total.
+- **Counting:** [GoatCounter](https://www.goatcounter.com), privacy-friendly with no cookies. The script is added automatically when
+  `analytics.goatcounter` is set in `_config.yml`.
+- **Updating:** once a day, `.github/workflows/pages.yml` runs `tools/fetch_visitors.py`, which fetches the numbers into
+  `_data/visitors.json`, then rebuilds the site. To refresh immediately, go to **Actions → Build and deploy site → Run workflow**.
+- **One-time setup:** see "Visitor statistics: one-time setup" below.
+
 ---
 
 ## Publish on GitHub Pages (one-time)
@@ -126,6 +136,18 @@ move to **Past events** automatically. The check runs in the visitor's browser, 
    ```
 3. In the repo, go to **Settings → Pages → Build and deployment**, set **Source: Deploy from a branch**, then pick **Branch: `main` / `(root)`**.
 4. After 1–2 minutes the site is live at https://endarzboy.github.io.
+
+
+## Visitor statistics: one-time setup
+
+1. Create a free account at https://www.goatcounter.com/signup with the **code `endarzboy`**. The dashboard is then
+   https://endarzboy.goatcounter.com. If you choose another code, put it in `_config.yml → analytics.goatcounter`.
+2. In GoatCounter, open **your name (top-right) → API → New API key**. Tick only **"Read statistics"** and copy the key.
+3. In GitHub, open the repo **Settings → Secrets and variables → Actions → New repository secret**.
+   Use the name `GOATCOUNTER_TOKEN` and paste the key as the value.
+4. In the repo, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**. The workflow in
+   `.github/workflows/pages.yml` then builds the site on every push and once a day.
+5. Optional: set `analytics.counting_since` in `_config.yml` to the day you created the account.
 
 ## Preview locally (optional)
 
