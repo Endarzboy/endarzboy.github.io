@@ -10,8 +10,6 @@
     <div class="stat"><span class="stat-value">{{ v.countries.size }}</span><span class="stat-label">{% if v.countries.size == 1 %}country{% else %}countries{% endif %}</span></div>
     <div class="stat"><span class="stat-value" data-num>{{ v.cv }}</span><span class="stat-label">visitors to the CV page</span></div>
   </div>
-  {%- else %}
-  <p class="page-intro">Visitor counting started on {{ site.analytics.counting_since | date: "%B %-d, %Y" }}. The map fills in as visitors arrive (updated daily).</p>
   {%- endif %}
 
   <div class="map-wrap" data-world-map data-src="{{ '/assets/img/world-map.svg' | relative_url }}">
