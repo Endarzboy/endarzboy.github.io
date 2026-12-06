@@ -1,0 +1,51 @@
+# Builds and publishes the website with GitHub Pages.
+# Runs on every push to master, once a day (to refresh visitor statistics),
+# and on demand from the Actions tab ("Run workflow").
+name: Build and deploy site
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: "17 1 * * *"        # daily at 01:17 UTC (05:17 in Abu Dhabi)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch visitor statistics (GoatCounter)
+        env:
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+        run: python3 tools/fetch_visitors.py
+
+      - uses: actions/configure-pages@v6
+
+      - name: Build with Jekyll
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+
+      - uses: actions/upload-pages-artifact@v5
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
