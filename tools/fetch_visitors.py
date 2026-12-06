@@ -14,6 +14,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -45,9 +46,13 @@ def api(site, token, path, **params):
         "Content-Type": "application/json",
         "User-Agent": "endarzboy.github.io visitor-stats",
     })
-    with urllib.request.urlopen(req, timeout=30) as r:
-        time.sleep(0.3)  # stay well under GoatCounter's 4 requests/second limit
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            time.sleep(0.3)  # stay well under GoatCounter's 4 requests/second limit
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")[:300]
+        raise RuntimeError(f"{path} -> HTTP {e.code}: {body}") from None
 
 
 def main():
