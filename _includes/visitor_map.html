@@ -15,18 +15,8 @@
   {%- endif %}
 
   <div class="map-wrap" data-world-map data-src="{{ '/assets/img/world-map.svg' | relative_url }}">
-    <div class="map-tip" role="status" hidden></div>
-  </div>
-
-  <div class="map-foot">
-    {%- if v.countries.size > 0 %}
-    <ol class="top-countries" aria-label="Top countries">
-      {%- for c in v.countries limit: 5 %}
-      <li><span class="tc-name">{{ c.name }}</span><span class="tc-bar"><i style="width: {{ c.count | times: 100 | divided_by: v.countries[0].count }}%"></i></span><span class="tc-count" data-num>{{ c.count }}</span></li>
-      {%- endfor %}
-    </ol>
-    {%- endif %}
     <div class="map-legend" aria-hidden="true"><span>fewer</span><span class="map-scale"></span><span>more</span></div>
+    <div class="map-tip" role="status" hidden></div>
   </div>
 
   <p class="stat-note">Counting since {{ site.analytics.counting_since | date: "%b %-d, %Y" }}{% if v.updated and v.updated != "" %} · updated {{ v.updated | date: "%b %-d, %Y" }}{% endif %} · privacy-friendly analytics, no cookies.</p>
