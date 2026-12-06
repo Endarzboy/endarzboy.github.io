@@ -38,7 +38,7 @@ links:
 # .github/workflows/pages.yml (needs the GOATCOUNTER_TOKEN repository secret).
 analytics:
   goatcounter: endarzboy           # your GoatCounter code; empty = no counting
-  counting_since: 2026-12-07       # first day of counting (shown under the map)
+  counting_since: 2026-12-06       # first day of counting (shown under the map)
 
 github_username: Endarzboy         # used by the Projects page
 github_exclude: []                # repo names to hide from "All repositories", e.g. [e-Student-System]
