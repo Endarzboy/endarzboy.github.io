@@ -55,6 +55,30 @@ def api(site, token, path, **params):
         raise RuntimeError(f"{path} -> HTTP {e.code}: {body}") from None
 
 
+def diagnose(site, token, since, end):
+    """Try a few request variations and print which ones GoatCounter accepts."""
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    yday = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d")
+    probes = [
+        ("me", "/me", {}),
+        ("total, no range", "/stats/total", {}),
+        ("total, since..now", "/stats/total", {"start": f"{since}T00:00:00Z", "end": end}),
+        ("total, yesterday..now", "/stats/total", {"start": f"{yday}T00:00:00Z", "end": end}),
+        ("total, today..now", "/stats/total", {"start": f"{today}T00:00:00Z", "end": end}),
+        ("total, since day only", "/stats/total", {"start": f"{since}T00:00:00Z", "end": f"{since}T23:00:00Z"}),
+        ("hits, since..now", "/stats/hits", {"start": f"{since}T00:00:00Z", "end": end, "limit": 5}),
+        ("locations, since..now", "/stats/locations", {"start": f"{since}T00:00:00Z", "end": end, "limit": 5}),
+    ]
+    for label, path, params in probes:
+        try:
+            r = api(site, token, path, **params)
+            info = {k: r[k] for k in ("total", "total_utc") if isinstance(r, dict) and k in r}
+            print(f"  diag ok    {label} {info}")
+        except Exception as e:
+            print(f"  diag FAIL  {label}: {e}")
+        time.sleep(0.3)
+
+
 def main():
     token = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
     site = os.environ.get("GOATCOUNTER_SITE", "").strip() or config_value("goatcounter")
@@ -93,6 +117,7 @@ def main():
         hits = api(site, token, "/stats/hits", limit=100, **rng).get("hits", [])
     except Exception as e:  # network/API problem: keep the last good data
         print(f"visitor stats: could not fetch ({e}); keeping existing data")
+        diagnose(site, token, since, end)
         return 0
 
     pages = [{"path": h.get("path"), "count": int(h.get("count") or 0)} for h in hits if not h.get("event")]
