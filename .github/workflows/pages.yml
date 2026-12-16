@@ -25,6 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Record the date of the last site change
+        run: |
+          mkdir -p _data
+          printf '{"date": "%s"}\n' "$(git log -1 --format=%cI)" > _data/last_change.json
+
       - name: Fetch visitor statistics (GoatCounter)
         env:
           GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
