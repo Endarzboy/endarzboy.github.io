@@ -22,6 +22,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      visitors_stale: ${{ steps.visitors.outputs.stale }}
     steps:
       - uses: actions/checkout@v7
 
@@ -30,10 +32,26 @@ jobs:
           mkdir -p _data
           printf '{"date": "%s"}\n' "$(git log -1 --format=%cI)" > _data/last_change.json
 
+      # Start from the last good visitor numbers, so a failed fetch never blanks the site.
+      - name: Restore the last saved visitor statistics
+        uses: actions/cache/restore@v6
+        with:
+          path: _data/visitors.json
+          key: visitors-${{ github.run_id }}
+          restore-keys: visitors-
+
       - name: Fetch visitor statistics (GoatCounter)
+        id: visitors
         env:
           GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
         run: python3 tools/fetch_visitors.py
+
+      - name: Save the fresh visitor statistics
+        if: steps.visitors.outputs.stale == 'false'
+        uses: actions/cache/save@v6
+        with:
+          path: _data/visitors.json
+          key: visitors-${{ github.run_id }}
 
       - uses: actions/configure-pages@v6
 
@@ -54,3 +72,11 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+      # The site is already published (with the last saved numbers); this only makes
+      # the run show as failed so GitHub emails you that the numbers could not be refreshed.
+      - name: Flag stale visitor statistics
+        if: needs.build.outputs.visitors_stale == 'true'
+        run: |
+          echo "::error::Visitor statistics could not be fetched from GoatCounter today; the site shows the last saved numbers."
+          exit 1
