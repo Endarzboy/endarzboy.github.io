@@ -6,8 +6,9 @@ Needs two settings:
   GOATCOUNTER_TOKEN  – API key with the "Read statistics" permission (stored as a repo secret)
   GOATCOUNTER_SITE   – your GoatCounter code, e.g. "endarzboy" (read from _config.yml if not set)
 
-If the token is missing or GoatCounter can't be reached, the existing file is left as is,
-so the site still builds. Only standard-library Python is used.
+Failed requests are retried. If GoatCounter still can't be read, the last saved numbers
+(restored from the workflow cache) are kept, so the site never goes blank, and the
+workflow is marked as failed so GitHub emails the owner. Only standard-library Python is used.
 """
 import json
 import os
@@ -37,7 +38,13 @@ def config_value(key):
     return ""
 
 
-def api(site, token, path, **params):
+def api(site, token, path, attempts=5, **params):
+    """GET a GoatCounter API endpoint, retrying transient failures.
+
+    GoatCounter sometimes refuses the first request of the day with
+    "404 not found" and answers the identical request a few seconds later,
+    so every request is retried with a growing pause before giving up.
+    """
     url = f"https://{site}.goatcounter.com/api/v0{path}"
     if params:
         url += "?" + urllib.parse.urlencode(params, doseq=True)
@@ -46,37 +53,30 @@ def api(site, token, path, **params):
         "Content-Type": "application/json",
         "User-Agent": "endarzboy.github.io visitor-stats",
     })
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            time.sleep(0.3)  # stay well under GoatCounter's 4 requests/second limit
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", "replace")[:300]
-        raise RuntimeError(f"{path} -> HTTP {e.code}: {body}") from None
-
-
-def diagnose(site, token, since, end):
-    """Try a few request variations and print which ones GoatCounter accepts."""
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    yday = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d")
-    probes = [
-        ("me", "/me", {}),
-        ("total, no range", "/stats/total", {}),
-        ("total, since..now", "/stats/total", {"start": f"{since}T00:00:00Z", "end": end}),
-        ("total, yesterday..now", "/stats/total", {"start": f"{yday}T00:00:00Z", "end": end}),
-        ("total, today..now", "/stats/total", {"start": f"{today}T00:00:00Z", "end": end}),
-        ("total, since day only", "/stats/total", {"start": f"{since}T00:00:00Z", "end": f"{since}T23:00:00Z"}),
-        ("hits, since..now", "/stats/hits", {"start": f"{since}T00:00:00Z", "end": end, "limit": 5}),
-        ("locations, since..now", "/stats/locations", {"start": f"{since}T00:00:00Z", "end": end, "limit": 5}),
-    ]
-    for label, path, params in probes:
+    for attempt in range(1, attempts + 1):
         try:
-            r = api(site, token, path, **params)
-            info = {k: r[k] for k in ("total", "total_utc") if isinstance(r, dict) and k in r}
-            print(f"  diag ok    {label} {info}")
-        except Exception as e:
-            print(f"  diag FAIL  {label}: {e}")
-        time.sleep(0.3)
+            with urllib.request.urlopen(req, timeout=30) as r:
+                time.sleep(0.3)  # stay well under GoatCounter's 4 requests/second limit
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", "replace")[:300]
+            err = f"{path} -> HTTP {e.code}: {body}"
+            retry = e.code in (404, 408, 429) or e.code >= 500
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            err, retry = f"{path} -> {e}", True
+        if not retry or attempt == attempts:
+            raise RuntimeError(err)
+        wait = 2 * attempt
+        print(f"  {err}; retrying in {wait}s (attempt {attempt + 1} of {attempts})")
+        time.sleep(wait)
+
+
+def report(stale):
+    """Tell the workflow whether the numbers are fresh (read by a later step)."""
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a", encoding="utf-8") as f:
+            f.write(f"stale={'true' if stale else 'false'}\n")
 
 
 def main():
@@ -84,7 +84,8 @@ def main():
     site = os.environ.get("GOATCOUNTER_SITE", "").strip() or config_value("goatcounter")
     since = config_value("counting_since") or "2026-12-01"
     if not token or not site:
-        print("visitor stats: GOATCOUNTER_TOKEN or site code missing; keeping existing data")
+        print("::warning::visitor stats: GOATCOUNTER_TOKEN or site code missing; keeping the last saved numbers")
+        report(stale=True)
         return 0
 
     start = f"{since}T00:00:00Z"
@@ -93,6 +94,10 @@ def main():
     rng = {"start": start, "end": end}
 
     try:
+        try:
+            api(site, token, "/me", attempts=2)  # wake-up call; its answer is not needed
+        except Exception:
+            pass
         total = api(site, token, "/stats/total", **rng)
 
         countries, regions, offset = {}, {}, 0
@@ -116,8 +121,8 @@ def main():
 
         hits = api(site, token, "/stats/hits", limit=100, **rng).get("hits", [])
     except Exception as e:  # network/API problem: keep the last good data
-        print(f"visitor stats: could not fetch ({e}); keeping existing data")
-        diagnose(site, token, since, end)
+        print(f"::warning::visitor stats: could not fetch ({e}); keeping the last saved numbers")
+        report(stale=True)
         return 0
 
     pages = [{"path": h.get("path"), "count": int(h.get("count") or 0)} for h in hits if not h.get("event")]
@@ -132,6 +137,7 @@ def main():
     }
     OUT.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"visitor stats: {data['total']} visitors from {len(data['countries'])} countries; CV {cv}")
+    report(stale=False)
     return 0
 
 
